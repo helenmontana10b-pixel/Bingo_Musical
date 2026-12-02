@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bingo Musical • Coffee Party: Christmas is Here! (Bavaria x Libertario)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- QRCode.js para generar el QR en el Panel DJ/Organizador -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Google Fonts: Playfair Display & Montserrat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: '#FBF8F3',
+                        forest: {
+                            800: '#274E2A',
+                            900: '#1E3F20',
+                            950: '#132914',
+                        },
+                        festive: {
+                            600: '#D1343B',
+                            700: '#B8292F',
+                            800: '#921E23',
+                        },
+                        gold: {
+                            300: '#EAD38A',
+                            400: '#D4AF37',
+                            500: '#B89323',
+                        },
+                        coffee: {
+                            700: '#633F26',
+                            800: '#4A2E1B',
+                            900: '#321E11',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FBF8F3;
+            color: #321E11;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+
+        /* Textura sutil de grano café/papel */
+        .bg-coffee-texture {
+            background-color: #FBF8F3;
+            background-image: radial-gradient(rgba(74, 46, 27, 0.05) 1px, transparent 0);
+            background-size: 20px 20px;
+        }
+
+        /* Animación de sello al marcar casilla */
+        @keyframes stampPop {
+            0% { transform: scale(0.92); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+
+        .cell-marked {
+            animation: stampPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            background: linear-gradient(145deg, #B8292F 0%, #921E23 100%) !important;
+            border-color: #D4AF37 !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 8px 18px -4px rgba(184, 41, 47, 0.45);
+        }
+
+        .cell-marked .song-artist {
+            color: #EAD38A !important;
+        }
+
+        .cell-unmarked {
+            background-color: #FFFFFF;
+            border-color: rgba(74, 46, 27, 0.16);
+            color: #321E11;
+            transition: all 0.2s ease;
+        }
+
+        .cell-unmarked:active {
+            transform: scale(0.96);
+            background-color: #F6F0E6;
+        }
+
+        /* Lienzo de confeti */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        /* Animación de entrada para modales */
+        @keyframes modalFadeUp {
+            from { opacity: 0; transform: translateY(16px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-modal {
+            animation: modalFadeUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-coffee-texture min-h-screen flex flex-col justify-between selection:bg-festive-700 selection:text-white">
+
+    <!-- Canvas para celebración de confeti -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Contenedor Principal Mobile-First -->
+    <div class="w-full max-w-md mx-auto px-3.5 pt-4 pb-8 flex-1 flex flex-col">
+
+        <!-- 1. Encabezado Branding -->
+        <header class="rounded-2xl bg-gradient-to-br from-forest-900 via-forest-900 to-coffee-900 text-white p-4 sm:p-5 shadow-lg border border-gold-400/40 relative overflow-hidden mb-3.5">
+            <!-- Brillo decorativo dorado -->
+            <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-gold-400/15 blur-xl pointer-events-none"></div>
+            <div class="absolute -left-6 -bottom-6 w-24 h-24 rounded-full bg-festive-700/25 blur-lg pointer-events-none"></div>
+
+            <div class="relative z-10 text-center">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-gold-400/40 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-gold-300">COFFEE PARTY: CHRISTMAS IS HERE! </span>
+                </div>
+
+                <h1 class="font-serif text-xl sm:text-2xl font-extrabold tracking-tight leading-snug text-white">
+                    BINGO MUSICAL
+                </h1>
+
+                <p class="text-xs sm:text-sm font-semibold text-gold-300 tracking-wide mt-1">
+                    Bavaria x Libertario
+                </p>
+            </div>
+        </header>
+
+        <!-- 2. Barra Discreta de Nombre del Jugador e ID del Cartón -->
+        <section aria-label="Datos del participante" class="bg-white/95 rounded-xl px-3.5 py-2.5 shadow-sm border border-coffee-800/15 mb-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+                <span class="text-coffee-700 shrink-0" title="Jugador">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                </span>
+                <input 
+                    type="text" 
+                    id="player-name-input" 
+                    placeholder="Escribe tu nombre aquí..." 
+                    maxlength="32"
+                    class="w-full text-xs sm:text-sm font-semibold text-coffee-900 placeholder:text-coffee-700/45 bg-transparent focus:outline-none focus:border-b focus:border-gold-400 py-0.5 truncate"
+                />
+            </div>
+
+            <div class="shrink-0 flex items-center gap-1.5 bg-cream px-2.5 py-1 rounded-lg border border-gold-400/50">
+                <span class="text-[10px] font-bold uppercase text-coffee-700">Cartón</span>
+                <span id="card-id-badge" class="text-xs font-extrabold text-festive-700 tracking-wider">#BP-0000</span>
+            </div>
+        </section>
+
+        <!-- 3. Barra de Progreso e Instrucción -->
+        <section class="mb-3 px-1">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+                <span class="font-medium text-coffee-800">Toca cada canción cuando suene:</span>
+                <span id="progress-counter" class="font-extrabold text-forest-900 bg-gold-400/25 px-2.5 py-0.5 rounded-full border border-gold-400/40">
+                    0 / 9 canciones marcadas
+                </span>
+            </div>
+            <!-- Barra visual de avance -->
+            <div class="w-full h-2 bg-coffee-800/10 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-forest-800 via-gold-400 to-festive-700 transition-all duration-300 rounded-full" style="width: 0%"></div>
+            </div>
+        </section>
+
+        <!-- 4. Cuadrícula 3x3 del Bingo Musical -->
+        <main class="flex-1 flex flex-col justify-center">
+            <div id="bingo-board" class="grid grid-cols-3 gap-2 sm:gap-2.5 aspect-square w-full">
+                <!-- Las 9 celdas se renderizan dinámicamente por JS -->
+            </div>
+
+            <!-- Botón de acceso rápido si ya completó el Bingo y cerró el modal -->
+            <div id="reopen-win-wrapper" class="hidden mt-4 text-center">
+                <button onclick="openWinModal()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-festive-700 to-festive-800 text-white font-bold text-sm shadow-md border border-gold-400 flex items-center justify-center gap-2 animate-pulse">
+                    <span>🏆 Ver mi Pase Ganador de ¡BINGO!</span>
+                </button>
+            </div>
+        </main>
+
+        <!-- 5. Pie de Página y Acceso Discreto Organizador / DJ -->
+        <footer class="mt-6 pt-4 border-t border-coffee-800/10 flex flex-col items-center gap-2.5 text-center">
+            <p class="text-[11px] text-coffee-700/75">
+                Tu cartón se guarda automáticamente en este dispositivo.
+            </p>
+            <button 
+                onclick="openAdminAuth()" 
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-coffee-800/75 hover:text-coffee-900 bg-coffee-800/5 hover:bg-coffee-800/10 border border-coffee-800/10 transition"
+            >
+                <span>🎛️ Panel </span>
+            </button>
+        </footer>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 1: CELEBRACIÓN DE ¡BINGO! Y VERIFICACIÓN ANTI-TRAMPA
+    ====================================================================== -->
+    <div id="win-modal" class="fixed inset-0 z-50 hidden bg-coffee-900/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-cream rounded-3xl max-w-md w-full border-2 border-gold-400 shadow-2xl overflow-hidden animate-modal my-auto">
+            <!-- Cabecera Festiva -->
+            <div class="bg-gradient-to-r from-festive-800 via-festive-700 to-festive-800 text-white px-5 py-5 text-center relative">
+                <div class="inline-block px-3 py-0.5 rounded-full bg-gold-400 text-coffee-900 text-[10px] font-extrabold uppercase tracking-widest mb-1.5 shadow-sm">
+                    Cartón Lleno • 9 / 9
+                </div>
+                <h2 class="font-serif text-2xl sm:text-3xl font-extrabold tracking-tight">
+                    ¡BINGO MUSICAL! 🎉
+                </h2>
+                <p class="text-xs sm:text-sm text-gold-300 font-medium mt-1.5 leading-snug">
+                    ¡Acércate al equipo organizador para validar tu cartón y reclamar tu premio!
+                </p>
+            </div>
+
+            <!-- Ficha de Verificación Rápida -->
+            <div class="p-5 space-y-4">
+                <div class="bg-white rounded-2xl p-3.5 border border-gold-400/60 shadow-sm grid grid-cols-2 gap-2.5 text-left">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-coffee-700/65 block">Participante</span>
+                        <span id="win-player-name" class="text-xs sm:text-sm font-extrabold text-coffee-900 truncate block">Invitado Coffee Party</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-coffee-700/65 block">ID Único</span>
+                        <span id="win-card-id" class="text-xs sm:text-sm font-extrabold text-festive-700">#BP-0000</span>
+                    </div>
+                    <div class="col-span-2 pt-2 border-t border-coffee-800/10 flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-coffee-700/65">Hora de completado:</span>
+                        <span id="win-timestamp" class="text-xs font-extrabold text-forest-900 bg-forest-900/10 px-2.5 py-0.5 rounded-md">--:--:--</span>
+                    </div>
+                </div>
+
+                <!-- Listado compacto de las 9 canciones del cartón para verificación del DJ -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-coffee-800">Canciones del Cartón (Verificación):</span>
+                        <span class="text-[10px] font-semibold text-forest-800">✓ 9 verificables</span>
+                    </div>
+                    <ol id="win-songs-list" class="bg-white rounded-xl p-3 border border-coffee-800/15 space-y-1.5 text-xs text-coffee-900 max-h-52 overflow-y-auto">
+                        <!-- Generado por JS -->
+                    </ol>
+                </div>
+
+                <button 
+                    onclick="closeWinModal()" 
+                    class="w-full py-2.5 px-4 rounded-xl bg-coffee-800/10 hover:bg-coffee-800/15 text-coffee-900 text-xs font-bold transition"
+                >
+                    Cerrar vista / Seguir viendo mi cartón
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2: ACCESO PIN AL PANEL DJ / ORGANIZADOR
+    ====================================================================== -->
+    <div id="pin-modal" class="fixed inset-0 z-50 hidden bg-coffee-900/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePinModal()">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-coffee-800/20 animate-modal text-center">
+            <div class="w-11 h-11 rounded-full bg-forest-900 text-gold-300 flex items-center justify-center mx-auto mb-3 text-lg">
+                🎛️
+            </div>
+            <h3 class="font-serif text-lg font-bold text-coffee-900">Panel</h3>
+            <p class="text-xs text-coffee-700 mt-1 mb-4">Ingresa el PIN de control del evento para abrir la consola:</p>
+            
+            <input 
+                type="password" 
+                id="admin-pin-input" 
+                inputmode="numeric" 
+                maxlength="6" 
+                placeholder="PIN"
+                class="w-full text-center tracking-widest font-bold text-base py-2.5 px-3 rounded-xl border border-coffee-800/25 focus:outline-none focus:border-forest-900 mb-2"
+                onkeydown="if(event.key==='Enter') verifyAdminPin()"
+            />
+            <p id="pin-error-msg" class="text-[11px] font-semibold text-festive-700 h-4 mb-2"></p>
+
+            <div class="flex gap-2">
+                <button onclick="closePinModal()" class="flex-1 py-2 rounded-xl bg-stone-100 text-coffee-800 text-xs font-semibold">Cancelar</button>
+                <button onclick="verifyAdminPin()" class="flex-1 py-2 rounded-xl bg-forest-900 text-white text-xs font-bold shadow">Entrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 3: PANEL DJ / ORGANIZADOR (CONTROL DE PLAYLIST + QR + NUEVA RONDA)
+    ====================================================================== -->
+    <div id="admin-modal" class="fixed inset-0 z-50 hidden bg-coffee-900/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-cream rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-gold-400/60 overflow-hidden animate-modal">
+            <!-- Header Panel Organizador -->
+            <div class="bg-forest-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div>
+                    <span class="text-[10px] uppercase tracking-widest text-gold-300 font-bold block">Consola en Vivo</span>
+                    <h3 class="font-serif text-lg font-bold">Panel</h3>
+                </div>
+                <button onclick="closeAdminModal()" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Tabs del Panel -->
+            <div class="flex border-b border-coffee-800/15 bg-white px-4 pt-2.5 gap-2 shrink-0">
+                <button id="admin-tab-songs" onclick="switchAdminTab('songs')" class="px-3 py-2 text-xs font-bold rounded-t-lg border-b-2 border-forest-900 text-forest-900">
+                    🎵 Lista DJ (26)
+                </button>
+                <button id="admin-tab-qr" onclick="switchAdminTab('qr')" class="px-3 py-2 text-xs font-bold rounded-t-lg border-b-2 border-transparent text-coffee-700/70">
+                    📱 Código QR
+                </button>
+                <button id="admin-tab-round" onclick="switchAdminTab('round')" class="px-3 py-2 text-xs font-bold rounded-t-lg border-b-2 border-transparent text-coffee-700/70">
+                    🔄 Rondas
+                </button>
+            </div>
+
+            <!-- Contenido Scrollable del Panel -->
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1">
+                
+                <!-- Tab 1: Lista Maestra de 26 Canciones para Control del DJ -->
+                <div id="admin-view-songs" class="space-y-3">
+                    <div class="flex items-center justify-between bg-white p-3 rounded-xl border border-coffee-800/15">
+                        <div>
+                            <span class="text-xs font-bold text-coffee-900 block">Canciones que ya sonaron:</span>
+                            <span id="dj-played-count" class="text-[11px] font-semibold text-forest-800">0 de 26 reproducidas</span>
+                        </div>
+                        <button onclick="resetDjChecklist()" class="text-[11px] font-semibold text-festive-700 hover:underline px-2 py-1">
+                            Limpiar marcas DJ
+                        </button>
+                    </div>
+
+                    <div id="dj-checklist-container" class="space-y-1.5">
+                        <!-- Lista de 26 canciones generada por JS -->
+                    </div>
+                </div>
+
+                <!-- Tab 2: Generador de Código QR para Proyectar o Imprimir -->
+                <div id="admin-view-qr" class="hidden text-center space-y-4 py-2">
+                    <div class="bg-white p-5 rounded-2xl border border-gold-400/50 shadow-sm inline-block mx-auto">
+                        <p class="text-[10px] font-bold uppercase tracking-widest text-festive-700 mb-1">Escanea y Juega</p>
+                        <h4 class="font-serif text-base font-bold text-coffee-900 mb-3">Bingo Musical • Coffee Party</h4>
+                        <div id="qrcode-container" class="flex items-center justify-center p-2 bg-white rounded-xl"></div>
+                        <p class="text-[10px] font-semibold text-coffee-700 mt-3">Bavaria x Libertario </p>
+                    </div>
+
+                    <div class="max-w-xs mx-auto space-y-2">
+                        <p class="text-xs text-coffee-800 leading-relaxed">
+                            Cada colaborador que escanee este código recibirá automáticamente un <strong>cartón único de 9 canciones</strong> en su celular.
+                        </p>
+                        <div class="bg-white px-3 py-2 rounded-lg border border-coffee-800/15 text-[10px] text-coffee-700 break-all font-mono" id="current-url-display"></div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Reiniciar Cartón para Segunda Ronda -->
+                <div id="admin-view-round" class="hidden space-y-4 py-2">
+                    <div class="bg-white p-4 rounded-2xl border border-coffee-800/15 space-y-3">
+                        <h4 class="font-serif text-base font-bold text-coffee-900">Nueva Ronda de Juego</h4>
+                        <p class="text-xs text-coffee-700 leading-relaxed">
+                            Si van a jugar una segunda ronda, este botón generará un <strong>nuevo cartón aleatorio de 9 canciones</strong> con un nuevo ID único en este dispositivo y borrará las casillas marcadas anteriormente.
+                        </p>
+
+                        <div id="reset-confirm-box" class="pt-2">
+                            <button onclick="showResetConfirmation()" class="w-full py-2.5 px-4 rounded-xl bg-festive-700 hover:bg-festive-800 text-white text-xs font-bold shadow transition">
+                                Generar Nuevo Cartón (Nueva Ronda)
+                            </button>
+                        </div>
+
+                        <div id="reset-confirm-actions" class="hidden pt-2 bg-festive-700/10 p-3 rounded-xl border border-festive-700/30 space-y-2.5">
+                            <p class="text-xs font-bold text-festive-800 text-center">¿Confirmas reiniciar este cartón por uno nuevo?</p>
+                            <div class="flex gap-2">
+                                <button onclick="hideResetConfirmation()" class="flex-1 py-2 rounded-lg bg-white text-coffee-800 text-xs font-semibold border border-coffee-800/15">No, mantener</button>
+                                <button onclick="executeNewRoundCard()" class="flex-1 py-2 rounded-lg bg-festive-700 text-white text-xs font-bold">Sí, nuevo cartón</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. LISTA MAESTRA EXACTA DE 26 CANCIONES
+        // =====================================================================
+        const MASTER_SONGS = [
+            { id: 1, title: "All I Want for Christmas Is You", artist: "Mariah Carey" },
+            { id: 2, title: "Last Christmas", artist: "Wham!" },
+            { id: 3, title: "Espresso", artist: "Sabrina Carpenter" },
+            { id: 4, title: "Don't Start Now", artist: "Dua Lipa" },
+            { id: 5, title: "As It Was", artist: "Harry Styles" },
+            { id: 6, title: "Flowers", artist: "Miley Cyrus" },
+            { id: 7, title: "Can't Stop the Feeling!", artist: "Justin Timberlake" },
+            { id: 8, title: "Music Sounds Better With You", artist: "Stardust" },
+            { id: 9, title: "Calm Down", artist: "Rema & Selena Gomez" },
+            { id: 10, title: "Tití Me Preguntó", artist: "Bad Bunny" },
+            { id: 11, title: "Provenza", artist: "Karol G" },
+            { id: 12, title: "Hips Don't Lie", artist: "Shakira ft. Wyclef Jean" },
+            { id: 13, title: "La Gota Fría", artist: "Carlos Vives" },
+            { id: 14, title: "La Bachata", artist: "Manuel Turizo" },
+            { id: 15, title: "Tacones Rojos", artist: "Sebastián Yatra" },
+            { id: 16, title: "Cómo Te Atreves", artist: "Morat" },
+            { id: 17, title: "La Camisa Negra", artist: "Juanes" },
+            { id: 18, title: "Despacito", artist: "Luis Fonsi ft. Daddy Yankee" },
+            { id: 19, title: "Danza Kuduro", artist: "Don Omar & Lucenzo" },
+            { id: 20, title: "Vivir Mi Vida", artist: "Marc Anthony" },
+            { id: 21, title: "Cali Pachanguero", artist: "Grupo Niche" },
+            { id: 22, title: "Oiga, Mire, Vea", artist: "Guayacán Orquesta" },
+            { id: 23, title: "La Vida Es Un Carnaval", artist: "Celia Cruz" },
+            { id: 24, title: "Cariñito", artist: "Los Hispanos" },
+            { id: 25, title: "El Ausente", artist: "Pastor López" },
+            { id: 26, title: "Adonay", artist: "Rodolfo Aicardi" }
+        ];
+
+        // Claves de LocalStorage
+        const STORAGE_KEY_CARD = 'bavaria_libertario_bingo_card_v1';
+        const STORAGE_KEY_DJ = 'bavaria_libertario_dj_played_v1';
+        const ADMIN_PIN = '2026';
+
+        // Estado de la aplicación
+        let gameState = {
+            cardId: '',
+            playerName: '',
+            songIds: [],      // 9 IDs únicos
+            markedIds: [],    // IDs marcados por el jugador
+            completedAt: null // Timestamp exacto al completar 9/9
+        };
+
+        let djPlayedIds = new Set();
+
+        // =====================================================================
+        // 2. INICIALIZACIÓN Y PERSISTENCIA EN LOCALSTORAGE
+        // =====================================================================
+        function initApp() {
+            loadDjState();
+            loadOrGeneratePlayerCard();
+            bindEvents();
+            renderBoard();
+            updateProgressUI();
+
+            // Si ya había ganado previamente, mostrar el acceso rápido a su pase ganador
+            if (gameState.markedIds.length === 9) {
+                document.getElementById('reopen-win-wrapper').classList.remove('hidden');
+            }
+        }
+
+        function generateUniqueCardId() {
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            return `#BP-${randomNum}`;
+        }
+
+        // Algoritmo Fisher-Yates para seleccionar 9 canciones aleatorias sin repetir
+        function pickRandomNineSongIds() {
+            const pool = MASTER_SONGS.map(s => s.id);
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+            return pool.slice(0, 9);
+        }
+
+        function loadOrGeneratePlayerCard() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY_CARD);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.songIds) && parsed.songIds.length === 9) {
+                        gameState = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.warn("No se pudo leer el estado guardado, generando nuevo cartón.", e);
+            }
+
+            // Crear nuevo cartón único
+            gameState = {
+                cardId: generateUniqueCardId(),
+                playerName: '',
+                songIds: pickRandomNineSongIds(),
+                markedIds: [],
+                completedAt: null
+            };
+            savePlayerState();
+        }
+
+        function savePlayerState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_CARD, JSON.stringify(gameState));
+            } catch (e) {
+                console.warn("No se pudo guardar en localStorage:", e);
+            }
+        }
+
+        function loadDjState() {
+            try {
+                const savedDj = localStorage.getItem(STORAGE_KEY_DJ);
+                if (savedDj) {
+                    djPlayedIds = new Set(JSON.parse(savedDj));
+                }
+            } catch (e) {
+                djPlayedIds = new Set();
+            }
+        }
+
+        function saveDjState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_DJ, JSON.stringify([...djPlayedIds]));
+            } catch (e) {
+                console.warn("Error guardando lista DJ:", e);
+            }
+        }
+
+        // =====================================================================
+        // 3. RENDERIZADO DEL CARTÓN 3x3 E INTERACCIÓN
+        // =====================================================================
+        function bindEvents() {
+            const nameInput = document.getElementById('player-name-input');
+            nameInput.value = gameState.playerName || '';
+            nameInput.addEventListener('input', (e) => {
+                gameState.playerName = e.target.value;
+                savePlayerState();
+            });
+
+            document.getElementById('card-id-badge').textContent = gameState.cardId;
+        }
+
+        function renderBoard() {
+            const board = document.getElementById('bingo-board');
+            board.innerHTML = '';
+
+            gameState.songIds.forEach((songId) => {
+                const song = MASTER_SONGS.find(s => s.id === songId);
+                if (!song) return;
+
+                const isMarked = gameState.markedIds.includes(songId);
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.setAttribute('aria-pressed', isMarked ? 'true' : 'false');
+                cell.onclick = () => toggleSongCell(songId);
+
+                cell.className = `relative rounded-2xl p-2 sm:p-3 border-2 flex flex-col items-center justify-center text-center select-none shadow-sm overflow-hidden ${
+                    isMarked ? 'cell-marked' : 'cell-unmarked'
+                }`;
+
+                // Ícono o sello superior derecho cuando está marcada
+                const stampHTML = isMarked
+                    ? `<span class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-gold-400 text-coffee-900 flex items-center justify-center shadow-sm">
+                         <svg class="w-3 h-3 stroke-[3]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                       </span>`
+                    : `<span class="absolute top-1.5 right-1.5 text-[10px] opacity-25 text-coffee-700">♪</span>`;
+
+                cell.innerHTML = `
+                    ${stampHTML}
+                    <span class="font-bold text-[11px] sm:text-xs leading-tight line-clamp-3 mb-1 px-0.5">
+                        ${song.title}
+                    </span>
+                    <span class="song-artist text-[9.5px] sm:text-[11px] font-medium text-coffee-700/80 leading-tight line-clamp-2">
+                        ${song.artist}
+                    </span>
+                `;
+
+                board.appendChild(cell);
+            });
+        }
+
+        function toggleSongCell(songId) {
+            const idx = gameState.markedIds.indexOf(songId);
+            const wasComplete = gameState.markedIds.length === 9;
+
+            if (idx > -1) {
+                // Desmarcar
+                gameState.markedIds.splice(idx, 1);
+                if (gameState.markedIds.length < 9) {
+                    gameState.completedAt = null;
+                    document.getElementById('reopen-win-wrapper').classList.add('hidden');
+                }
+            } else {
+                // Marcar
+                gameState.markedIds.push(songId);
+            }
+
+            // Verificar si acaba de completar las 9 casillas
+            if (!wasComplete && gameState.markedIds.length === 9) {
+                const now = new Date();
+                gameState.completedAt = now.toLocaleTimeString('es-CO', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                savePlayerState();
+                renderBoard();
+                updateProgressUI();
+                triggerCelebration();
+                return;
+            }
+
+            savePlayerState();
+            renderBoard();
+            updateProgressUI();
+        }
+
+        function updateProgressUI() {
+            const count = gameState.markedIds.length;
+            const pct = Math.round((count / 9) * 100);
+            document.getElementById('progress-counter').textContent = `${count} / 9 canciones marcadas`;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+        }
+
+        // =====================================================================
+        // 4. CELEBRACIÓN DE VICTORIA Y MODAL ANTI-TRAMPA
+        // =====================================================================
+        function triggerCelebration() {
+            launchConfetti();
+            setTimeout(() => {
+                openWinModal();
+            }, 350);
+        }
+
+        function openWinModal() {
+            const displayName = (gameState.playerName && gameState.playerName.trim() !== '')
+                ? gameState.playerName.trim()
+                : 'Participante Coffee Party';
+
+            document.getElementById('win-player-name').textContent = displayName;
+            document.getElementById('win-card-id').textContent = gameState.cardId;
+            document.getElementById('win-timestamp').textContent = gameState.completedAt || new Date().toLocaleTimeString('es-CO');
+
+            // Listar las 9 canciones del cartón para verificación del organizador
+            const listEl = document.getElementById('win-songs-list');
+            listEl.innerHTML = '';
+            gameState.songIds.forEach((songId, index) => {
+                const song = MASTER_SONGS.find(s => s.id === songId);
+                if (!song) return;
+                const li = document.createElement('li');
+                li.className = 'flex items-start justify-between gap-2 pb-1 border-b border-stone-100 last:border-none last:pb-0';
+                li.innerHTML = `
+                    <span><strong class="text-festive-700">${index + 1}.</strong> <strong>${song.title}</strong> <span class="text-coffee-700/75">– ${song.artist}</span></span>
+                    <span class="text-forest-800 font-bold shrink-0">✓</span>
+                `;
+                listEl.appendChild(li);
+            });
+
+            document.getElementById('win-modal').classList.remove('hidden');
+            document.getElementById('reopen-win-wrapper').classList.remove('hidden');
+        }
+
+        function closeWinModal() {
+            document.getElementById('win-modal').classList.add('hidden');
+        }
+
+        // Animación ligera de confeti en Canvas (Rojo, Verde Bosque y Dorado)
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#B8292F', '#1E3F20', '#D4AF37', '#EAD38A', '#D1343B'];
+            const pieces = [];
+            for (let i = 0; i < 110; i++) {
+                pieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 9 + 5,
+                    h: Math.random() * 5 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 3.5 + 2.2,
+                    speedX: Math.random() * 2 - 1,
+                    angle: Math.random() * 360,
+                    spin: Math.random() * 8 - 4
+                });
+            }
+
+            let frame = 0;
+            const maxFrames = 170;
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.angle += p.spin;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.angle * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+
+                frame++;
+                if (frame < maxFrames) {
+                    requestAnimationFrame(draw);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            draw();
+        }
+
+        // =====================================================================
+        // 5. MODO ORGANIZADOR / DJ (PIN + LISTA 26 + QR + NUEVA RONDA)
+        // =====================================================================
+        function openAdminAuth() {
+            document.getElementById('admin-pin-input').value = '';
+            document.getElementById('pin-error-msg').textContent = '';
+            document.getElementById('pin-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+        }
+
+        function closePinModal() {
+            document.getElementById('pin-modal').classList.add('hidden');
+        }
+
+        function verifyAdminPin() {
+            const val = document.getElementById('admin-pin-input').value.trim();
+            if (val === ADMIN_PIN) {
+                closePinModal();
+                openAdminPanel();
+            } else {
+                document.getElementById('pin-error-msg').textContent = 'PIN incorrecto. Intenta con 2026.';
+            }
+        }
+
+        let qrGenerated = false;
+
+        function openAdminPanel() {
+            renderDjChecklist();
+            switchAdminTab('songs');
+            document.getElementById('admin-modal').classList.remove('hidden');
+
+            if (!qrGenerated) {
+                generateEventQR();
+                qrGenerated = true;
+            }
+        }
+
+        function closeAdminModal() {
+            document.getElementById('admin-modal').classList.add('hidden');
+            hideResetConfirmation();
+        }
+
+        function switchAdminTab(tab) {
+            const tabs = ['songs', 'qr', 'round'];
+            tabs.forEach(t => {
+                const view = document.getElementById(`admin-view-${t}`);
+                const btn = document.getElementById(`admin-tab-${t}`);
+                if (t === tab) {
+                    view.classList.remove('hidden');
+                    btn.classList.add('border-forest-900', 'text-forest-900');
+                    btn.classList.remove('border-transparent', 'text-coffee-700/70');
+                } else {
+                    view.classList.add('hidden');
+                    btn.classList.remove('border-forest-900', 'text-forest-900');
+                    btn.classList.add('border-transparent', 'text-coffee-700/70');
+                }
+            });
+        }
+
+        function renderDjChecklist() {
+            const container = document.getElementById('dj-checklist-container');
+            container.innerHTML = '';
+
+            MASTER_SONGS.forEach(song => {
+                const isPlayed = djPlayedIds.has(song.id);
+                const row = document.createElement('label');
+                row.className = `flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer transition ${
+                    isPlayed
+                        ? 'bg-forest-900/10 border-forest-900/30 text-forest-950'
+                        : 'bg-white border-coffee-800/15 text-coffee-900 hover:bg-stone-50'
+                }`;
+
+                row.innerHTML = `
+                    <input type="checkbox" ${isPlayed ? 'checked' : ''} class="w-4 h-4 accent-forest-900 rounded shrink-0" />
+                    <div class="flex-1 min-w-0">
+                        <div class="text-xs font-bold truncate ${isPlayed ? 'line-through opacity-75' : ''}">
+                            ${song.id}. ${song.title}
+                        </div>
+                        <div class="text-[11px] text-coffee-700/75 truncate">${song.artist}</div>
+                    </div>
+                    ${isPlayed ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-forest-900 text-white shrink-0">Sonó</span>' : ''}
+                `;
+
+                const checkbox = row.querySelector('input');
+                checkbox.addEventListener('change', () => {
+                    if (checkbox.checked) {
+                        djPlayedIds.add(song.id);
+                    } else {
+                        djPlayedIds.delete(song.id);
+                    }
+                    saveDjState();
+                    renderDjChecklist();
+                });
+
+                container.appendChild(row);
+            });
+
+            document.getElementById('dj-played-count').textContent = `${djPlayedIds.size} de 26 reproducidas`;
+        }
+
+        function resetDjChecklist() {
+            djPlayedIds.clear();
+            saveDjState();
+            renderDjChecklist();
+        }
+
+        function generateEventQR() {
+            const qrContainer = document.getElementById('qrcode-container');
+            qrContainer.innerHTML = '';
+            const currentUrl = window.location.href;
+            document.getElementById('current-url-display').textContent = currentUrl;
+
+            try {
+                new QRCode(qrContainer, {
+                    text: currentUrl,
+                    width: 190,
+                    height: 190,
+                    colorDark: "#1E3F20",
+                    colorLight: "#FFFFFF",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            } catch (e) {
+                qrContainer.innerHTML = '<p class="text-xs text-festive-700">Publica esta página en un enlace web para generar el código QR escaneable.</p>';
+            }
+        }
+
+        function showResetConfirmation() {
+            document.getElementById('reset-confirm-box').classList.add('hidden');
+            document.getElementById('reset-confirm-actions').classList.remove('hidden');
+        }
+
+        function hideResetConfirmation() {
+            document.getElementById('reset-confirm-box').classList.remove('hidden');
+            document.getElementById('reset-confirm-actions').classList.add('hidden');
+        }
+
+        function executeNewRoundCard() {
+            const preservedName = gameState.playerName;
+            gameState = {
+                cardId: generateUniqueCardId(),
+                playerName: preservedName,
+                songIds: pickRandomNineSongIds(),
+                markedIds: [],
+                completedAt: null
+            };
+            savePlayerState();
+            document.getElementById('card-id-badge').textContent = gameState.cardId;
+            document.getElementById('reopen-win-wrapper').classList.add('hidden');
+            renderBoard();
+            updateProgressUI();
+            hideResetConfirmation();
+            closeAdminModal();
+        }
+
+        // Arrancar aplicación
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
